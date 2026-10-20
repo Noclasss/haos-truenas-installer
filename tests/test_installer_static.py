@@ -335,8 +335,10 @@ class TLSVerificationTests(unittest.TestCase):
 
     def test_old_websocket_client_refuses_wss_without_hostname_verification(self):
         websocket_module = mock.Mock(); websocket_module.__version__ = "0.17.2"
-        with mock.patch.object(installer, "websocket", websocket_module):
-            with self.assertRaisesRegex(installer.InstallerError, "0.18.0 or newer"):
+        # With both websocket-client and the verified websockets fallback
+        # unavailable, the installer must fail locally without opening a socket.
+        with mock.patch.object(installer, "websocket", websocket_module), mock.patch.object(installer, "ws_sync_connect", None):
+            with self.assertRaisesRegex(installer.InstallerError, "websocket-client.*websockets"):
                 installer.TrueNASClient("wss://nas.example", "user", "password", None)
         websocket_module.create_connection.assert_not_called()
 
@@ -899,3 +901,4 @@ class PlanTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
