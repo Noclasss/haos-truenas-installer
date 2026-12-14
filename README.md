@@ -6,18 +6,18 @@ This project is for community users who want a one-command, guided HAOS install 
 
 ## One-command guided launcher
 
-The copy/paste commands below are pinned to the published installer commit `7494d9711f1656fbf88bbe3f7a2801cac50046e7`. For reproducible use, keep the same commit SHA in both the URL and `HAOS_TRUENAS_INSTALLER_REF`. When a newer installer commit is published, update both occurrences to that full SHA.
+The copy/paste commands below are pinned to the published installer commit `8954d5015912dca5392783aef74599b0fbd2ac42`. For reproducible use, keep the same commit SHA in both the URL and `HAOS_TRUENAS_INSTALLER_REF`. When a newer installer commit is published, update both occurrences to that full SHA.
 
 Run a read-only preview first:
 
 ```sh
-REF=7494d9711f1656fbf88bbe3f7a2801cac50046e7; curl -fsSL "https://raw.githubusercontent.com/Noclasss/haos-truenas-installer/$REF/install.sh" | HAOS_TRUENAS_INSTALLER_REF="$REF" sh -s -- --preview
+REF=8954d5015912dca5392783aef74599b0fbd2ac42; curl -fsSL "https://raw.githubusercontent.com/Noclasss/haos-truenas-installer/$REF/install.sh" | HAOS_TRUENAS_INSTALLER_REF="$REF" sh -s -- --preview
 ```
 
 When the preview looks right, paste this one-line guided install from a root shell, or keep `sudo` as shown:
 
 ```sh
-REF=7494d9711f1656fbf88bbe3f7a2801cac50046e7; curl -fsSL "https://raw.githubusercontent.com/Noclasss/haos-truenas-installer/$REF/install.sh" | sudo env HAOS_TRUENAS_INSTALLER_REF="$REF" sh -s -- --no-start
+REF=8954d5015912dca5392783aef74599b0fbd2ac42; curl -fsSL "https://raw.githubusercontent.com/Noclasss/haos-truenas-installer/$REF/install.sh" | sudo env HAOS_TRUENAS_INSTALLER_REF="$REF" sh -s -- --no-start
 ```
 
 The prompts let you choose the healthy storage pool, existing network attachment, VM name, CPU and RAM, and virtual disk size. The installer then displays the selected pool, zvol path and size, network, VM settings, and start behavior. Review that plan carefully; type `CREATE` only if it is correct. `--no-start` leaves the new VM powered off so you can start it yourself after creation. The pool menu chooses the TrueNAS storage pool for the VM disk; it does not select or repartition a physical drive.
@@ -44,7 +44,7 @@ python3 haos_truenas_installer.py --preview
   - 4096 MiB RAM
   - 64 GiB disk
 - Enforces minimum resources of 2 CPU cores, 2048 MiB RAM and 32 GiB disk.
-- Downloads the latest stable official Home Assistant OS KVM/OVA QCOW2 image from the Home Assistant OS GitHub releases.
+- Downloads the official Home Assistant OS KVM/OVA QCOW2 image from the newest stable Home Assistant OS GitHub release that publishes one (board-only releases, such as 18.5, are skipped).
 - Verifies the GitHub release asset SHA-256 digest and enforces a configured maximum download size before writing any TrueNAS resources.
 - Stores image downloads in a private cache directory scoped to the effective user (`/tmp/haos-truenas-installer-cache-<uid>` by default); the cache and its parent path must be trusted, and the final directory must be owned by the installer process.
 - Decompresses to a temporary seekable QCOW2 file and validates its format, backing-file status, and virtual size before creating datasets or a zvol; the temporary image is removed automatically.
@@ -75,8 +75,9 @@ Current BETA gates:
 
 - `TrueNAS-25.10.x`
 - `TrueNAS-26.0.0-BETA.x`
+- `TrueNAS-27.0.x` stable releases (27.0.0 BETA/RC builds stay blocked)
 
-The 26.0.0-BETA adapter was checked against a live read-only API schema from `TrueNAS-26.0.0-BETA.2`. Testing one release does **not** validate other TrueNAS releases.
+The 26.0.0-BETA adapter was checked against a live read-only API schema from `TrueNAS-26.0.0-BETA.2`, and the 27.0.x gate by a live read-only preview on `TrueNAS-27.0.0`. Testing one release does **not** validate other TrueNAS releases.
 
 One user-reported full install and HAOS onboarding completed on `TrueNAS-26.0.0-BETA.2`; see `docs/compatibility.md`. This is a single-version validation, not a compatibility claim for other 26.0 builds.
 

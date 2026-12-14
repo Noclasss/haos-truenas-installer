@@ -265,7 +265,10 @@ class StaticSafetyTests(unittest.TestCase):
         self.assertTrue(installer.version_supported("TrueNAS-25.10.0"))
         self.assertTrue(installer.version_supported("TrueNAS-26.0.0-BETA.2"))
         self.assertFalse(installer.version_supported("TrueNAS-24.10.2"))
-        self.assertFalse(installer.version_supported("TrueNAS-27.0.0"))
+        self.assertTrue(installer.version_supported("TrueNAS-27.0.0"))
+        self.assertFalse(installer.version_supported("TrueNAS-27.1.0"))
+        self.assertFalse(installer.version_supported("TrueNAS-27.0.0-RC.1"))
+        self.assertFalse(installer.version_supported("TrueNAS-28.0.0"))
 
     def test_name_validation_rejects_shell_chars(self):
         for bad in ["", "../../x", "haos;rm", "haos $(x)", "-bad"]:
@@ -410,8 +413,8 @@ class MainFlowSafetyTests(unittest.TestCase):
 
 
 class ReleaseMetadataTests(unittest.TestCase):
-    def response_for(self, asset_url, digest="sha256:" + "a" * 64):
-        metadata = [{"draft":False,"prerelease":False,"tag_name":"18.3","assets":[{"name":"haos_ova-18.3.qcow2.xz","browser_download_url":asset_url,"digest":digest,"size":1234}]}]
+    def response_for(self, asset_url, digest="sha256:" + "a" * 64, newer=()):
+        metadata = list(newer) + [{"draft":False,"prerelease":False,"tag_name":"18.3","assets":[{"name":"haos_ova-18.3.qcow2.xz","browser_download_url":asset_url,"digest":digest,"size":1234}]}]
         response = mock.MagicMock()
         response.__enter__.return_value = response
         response.read.return_value = installer.json.dumps(metadata)
@@ -425,6 +428,24 @@ class ReleaseMetadataTests(unittest.TestCase):
         self.assertEqual(asset["url"], url)
         self.assertEqual(asset["sha256"], "a" * 64)
         self.assertEqual(asset["size"], 1234)
+
+    def test_skips_newer_stable_release_without_ova_asset(self):
+        url = "https://github.com/home-assistant/operating-system/releases/download/18.3/haos_ova-18.3.qcow2.xz"
+        newer = [
+            {"draft":False,"prerelease":True,"tag_name":"18.5.rc1","assets":[{"name":"haos_ova-18.5.rc1.qcow2.xz"}]},
+            {"draft":False,"prerelease":False,"tag_name":"18.5","assets":[{"name":"haos_rpi5-64-18.5.img.xz"}]},
+        ]
+        with mock.patch.object(installer, "open_https_url", return_value=self.response_for(url, newer=newer)):
+            asset = installer.fetch_latest_haos_asset()
+        self.assertEqual((asset["version"], asset["url"]), ("18.3", url))
+
+    def test_no_stable_ova_asset_is_an_error(self):
+        newer = [{"draft":False,"prerelease":False,"tag_name":"18.5","assets":[{"name":"haos_rpi5-64-18.5.img.xz"}]}]
+        response = self.response_for("unused", newer=newer)
+        response.read.return_value = installer.json.dumps(newer)
+        with mock.patch.object(installer, "open_https_url", return_value=response):
+            with self.assertRaisesRegex(installer.InstallerError, "No HAOS OVA"):
+                installer.fetch_latest_haos_asset()
 
     def test_rejects_unexpected_asset_host_path_and_digest(self):
         cases = (

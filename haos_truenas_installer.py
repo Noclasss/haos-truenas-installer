@@ -41,6 +41,7 @@ APP = "haos-truenas-installer"
 SUPPORTED_VERSION_PATTERNS = [
     re.compile(r"^TrueNAS-25\.10\."),
     re.compile(r"^TrueNAS-26\.0\.0-BETA\."),
+    re.compile(r"^TrueNAS-27\.0\.\d+(?:\.\d+)*$"),  # stable 27.0.x only; 27.0 BETA/RC builds stay blocked
 ]
 DEFAULTS = {"vm_name": "HAOS", "vcpus": 2, "ram_mib": 4096, "disk_gib": 64}
 TEST_LIMITS = {"vcpus": 2, "ram_mib": 2048, "disk_gib": 32}
@@ -274,15 +275,20 @@ def fetch_latest_haos_asset() -> dict:
         if urllib.parse.urlparse(resp.geturl()).scheme.lower() != "https":
             raise InstallerError("HAOS release metadata did not remain on HTTPS")
         releases = json.load(resp)
-    stable = next((r for r in releases if not r.get("draft") and not r.get("prerelease")), None)
-    if not stable:
+    stables = [r for r in releases if not r.get("draft") and not r.get("prerelease")]
+    if not stables:
         raise InstallerError("No stable Home Assistant OS release found from GitHub API")
-    wanted = f"haos_ova-{stable['tag_name']}.qcow2.xz"
-    asset = next((a for a in stable.get("assets", []) if a.get("name") == wanted), None)
+    # Some stable releases are board-only (e.g. 18.5 shipped only Raspberry Pi images), so use the newest one with an OVA.
+    stable = asset = None
+    for release in stables:
+        wanted = f"haos_ova-{release['tag_name']}.qcow2.xz"
+        assets = release.get("assets", [])
+        asset = next((a for a in assets if a.get("name") == wanted), None) or next((a for a in assets if re.fullmatch(r"haos_ova-.+\.qcow2\.xz", a.get("name", ""))), None)
+        if asset:
+            stable = release
+            break
     if not asset:
-        asset = next((a for a in stable.get("assets", []) if re.fullmatch(r"haos_ova-.+\.qcow2\.xz", a.get("name", ""))), None)
-    if not asset:
-        raise InstallerError("No HAOS OVA qcow2.xz asset found in latest stable release")
+        raise InstallerError("No HAOS OVA qcow2.xz asset found in recent stable releases")
     digest = asset.get("digest") or ""
     asset_url = asset.get("browser_download_url") or ""
     parsed_asset_url = urllib.parse.urlparse(asset_url)
@@ -595,7 +601,7 @@ def build_plan(client, args) -> tuple[Plan, dict]:
     client.runtime_methods = methods
     if not version_supported(version):
         if not args.preview or not args.allow_unsupported_version:
-            raise InstallerError(f"Unsupported TrueNAS version {version}. This BETA supports 25.10.x and 26.0.0-BETA.x. Unsupported versions may only be evaluated in read-only preview mode with --allow-unsupported-version; live installs remain blocked.")
+            raise InstallerError(f"Unsupported TrueNAS version {version}. This BETA supports 25.10.x, 26.0.0-BETA.x and 27.0.x. Unsupported versions may only be evaluated in read-only preview mode with --allow-unsupported-version; live installs remain blocked.")
     if args.resume_manifest:
         return build_resume_plan(client, args, info, version, required)
     pools = client.call("pool.query")
