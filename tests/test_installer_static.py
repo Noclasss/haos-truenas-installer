@@ -265,7 +265,10 @@ class StaticSafetyTests(unittest.TestCase):
         self.assertTrue(installer.version_supported("TrueNAS-25.10.0"))
         self.assertTrue(installer.version_supported("TrueNAS-26.0.0-BETA.2"))
         self.assertFalse(installer.version_supported("TrueNAS-24.10.2"))
-        self.assertFalse(installer.version_supported("TrueNAS-27.0.0"))
+        self.assertTrue(installer.version_supported("TrueNAS-27.0.0"))
+        self.assertFalse(installer.version_supported("TrueNAS-27.1.0"))
+        self.assertFalse(installer.version_supported("TrueNAS-27.0.0-RC.1"))
+        self.assertFalse(installer.version_supported("TrueNAS-28.0.0"))
 
     def test_name_validation_rejects_shell_chars(self):
         for bad in ["", "../../x", "haos;rm", "haos $(x)", "-bad"]:

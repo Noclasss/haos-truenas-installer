@@ -75,6 +75,7 @@ Current BETA gates:
 
 - `TrueNAS-25.10.x`
 - `TrueNAS-26.0.0-BETA.x`
+- `TrueNAS-27.0.x` stable releases (provisional: checked against the published 27.0.0 API docs; live read-only preview pending)
 
 The 26.0.0-BETA adapter was checked against a live read-only API schema from `TrueNAS-26.0.0-BETA.2`. Testing one release does **not** validate other TrueNAS releases.
 

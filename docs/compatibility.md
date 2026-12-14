@@ -20,9 +20,14 @@ A version may be added only after:
   - The disposable test VM and installer-created storage were removed after validation; unrelated VMs and devices were preserved.
   - This is a single-environment validation, not a claim for other TrueNAS releases.
 
+- `TrueNAS-27.0.0` (provisional)
+  - Gate added after checking the published 27.0.0 API docs (api.truenas.com/v27.0.0): every required method is listed, and the installer's vm.create, DISK/NIC vm.device.create, vm.start {overcommit} and FILESYSTEM/VOLUME pool.dataset.create payloads match the documented schemas. An existing HAOS VM on a 27.0.0 host runs with the same cpu_mode/bootloader/OVMF settings.
+  - Not yet run against a live 27.0.0 `core.get_methods` capture. The installer still validates every write against live runtime schemas, and it aborts on mismatch before changing anything.
+
 ## Not yet proven
 
 - Full live HAOS install on `TrueNAS-25.10.x`.
+- Live read-only preview and full install on `TrueNAS-27.0.x`.
 - Other 26.0.0-BETA.x builds, stable releases, and other TrueNAS versions.
 
 ## Official image source

@@ -41,6 +41,7 @@ APP = "haos-truenas-installer"
 SUPPORTED_VERSION_PATTERNS = [
     re.compile(r"^TrueNAS-25\.10\."),
     re.compile(r"^TrueNAS-26\.0\.0-BETA\."),
+    re.compile(r"^TrueNAS-27\.0\.\d+(?:\.\d+)*$"),  # stable 27.0.x only; 27.0 BETA/RC builds stay blocked
 ]
 DEFAULTS = {"vm_name": "HAOS", "vcpus": 2, "ram_mib": 4096, "disk_gib": 64}
 TEST_LIMITS = {"vcpus": 2, "ram_mib": 2048, "disk_gib": 32}
@@ -595,7 +596,7 @@ def build_plan(client, args) -> tuple[Plan, dict]:
     client.runtime_methods = methods
     if not version_supported(version):
         if not args.preview or not args.allow_unsupported_version:
-            raise InstallerError(f"Unsupported TrueNAS version {version}. This BETA supports 25.10.x and 26.0.0-BETA.x. Unsupported versions may only be evaluated in read-only preview mode with --allow-unsupported-version; live installs remain blocked.")
+            raise InstallerError(f"Unsupported TrueNAS version {version}. This BETA supports 25.10.x, 26.0.0-BETA.x and 27.0.x. Unsupported versions may only be evaluated in read-only preview mode with --allow-unsupported-version; live installs remain blocked.")
     if args.resume_manifest:
         return build_resume_plan(client, args, info, version, required)
     pools = client.call("pool.query")
