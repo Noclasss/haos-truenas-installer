@@ -275,15 +275,20 @@ def fetch_latest_haos_asset() -> dict:
         if urllib.parse.urlparse(resp.geturl()).scheme.lower() != "https":
             raise InstallerError("HAOS release metadata did not remain on HTTPS")
         releases = json.load(resp)
-    stable = next((r for r in releases if not r.get("draft") and not r.get("prerelease")), None)
-    if not stable:
+    stables = [r for r in releases if not r.get("draft") and not r.get("prerelease")]
+    if not stables:
         raise InstallerError("No stable Home Assistant OS release found from GitHub API")
-    wanted = f"haos_ova-{stable['tag_name']}.qcow2.xz"
-    asset = next((a for a in stable.get("assets", []) if a.get("name") == wanted), None)
+    # Some stable releases are board-only (e.g. 18.5 shipped only Raspberry Pi images), so use the newest one with an OVA.
+    stable = asset = None
+    for release in stables:
+        wanted = f"haos_ova-{release['tag_name']}.qcow2.xz"
+        assets = release.get("assets", [])
+        asset = next((a for a in assets if a.get("name") == wanted), None) or next((a for a in assets if re.fullmatch(r"haos_ova-.+\.qcow2\.xz", a.get("name", ""))), None)
+        if asset:
+            stable = release
+            break
     if not asset:
-        asset = next((a for a in stable.get("assets", []) if re.fullmatch(r"haos_ova-.+\.qcow2\.xz", a.get("name", ""))), None)
-    if not asset:
-        raise InstallerError("No HAOS OVA qcow2.xz asset found in latest stable release")
+        raise InstallerError("No HAOS OVA qcow2.xz asset found in recent stable releases")
     digest = asset.get("digest") or ""
     asset_url = asset.get("browser_download_url") or ""
     parsed_asset_url = urllib.parse.urlparse(asset_url)
