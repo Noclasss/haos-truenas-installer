@@ -23,13 +23,14 @@ A version may be added only after:
 - `TrueNAS-27.0.0`
   - Payloads were first checked against the published 27.0.0 API docs (api.truenas.com/v27.0.0).
   - On 2026-12-14, a live read-only `--preview` ran on a `TrueNAS-27.0.0` host with installer commit `8954d5015912dca5392783aef74599b0fbd2ac42`. The version gate accepted `TrueNAS-27.0.0`. All required methods were present, and every write payload (dataset, zvol, VM, DISK/NIC, VM start) validated against the live `core.get_methods` schemas. It planned `haos_ova-18.4.qcow2.xz` with a verified SHA-256, a 32 GiB zvol, UEFI/`OVMF_CODE.fd` and an existing bridge. It exited 0 with nothing created.
+  - On 2026-12-14, a full live install with `--no-start --test-limits` ran on the same `TrueNAS-27.0.0` host through the pinned launcher at commit `8954d5015912dca5392783aef74599b0fbd2ac42`. It created the zvol and VM, then converted `haos_ova-18.4.qcow2.xz` onto the zvol. A read-back via `vm.query` and `pool.dataset.query` matched the plan: 2 vCPU, 2048 MiB, HOST-MODEL, UEFI/`OVMF_CODE.fd`, autostart off, VIRTIO DISK at `/dev/zvol/<pool>/haos-vms/haostest` with THREADS io, VIRTIO NIC on the chosen bridge, and a 32 GiB zvol. The VM was not booted in this run, so first boot and onboarding on 27.0.0 are not yet confirmed.
   - The same host already runs a HAOS VM with the installer's CPU mode, bootloader and OVMF settings.
   - This preview found that HAOS 18.5 publishes no OVA image; the installer now uses the newest stable release that does.
 
 ## Not yet proven
 
 - Full live HAOS install on `TrueNAS-25.10.x`.
-- Full live install on `TrueNAS-27.0.x` (the read-only preview passed; see above).
+- First boot and HAOS onboarding on `TrueNAS-27.0.x` (the install itself completed; see above).
 - Other 26.0.0-BETA.x builds, stable releases, and other TrueNAS versions.
 
 ## Official image source
